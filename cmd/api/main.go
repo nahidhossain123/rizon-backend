@@ -1,42 +1,36 @@
 package main
 
 import (
-	"fmt"
-	"rizon-backend/internal/config"
-	"rizon-backend/internal/database"
+	"rizon-backend/internal/handlers"
 
 	"github.com/gin-gonic/gin"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func main() {
-	var cfg *config.Config
-	var err error
+	// var cfg *config.Config
+	// var err error
 
-	cfg, error = config.LoadConfig()
-	if err != nil {
-		fmt.Println("Error loading config:", err)
-		return
-	}
-
-	var pool *pgxpool.Pool
-	pool, err = database.ConnectDB(cfg.DatabaseURL)
-	if err != nil {
-		fmt.Println("Error connecting to the database:", err)
-		return
-	}
-	defer pool.Close()
-
+	// cfg, err = config.LoadConfig()
+	// if err != nil {
+	// 	fmt.Println("Error loading config:", err)
+	// 	return
+	// }
+	// var pool *pgxpool.Pool
+	// pool, err = database.ConnectDB(cfg.DatabaseURL)
+	// if err != nil {
+	// 	fmt.Println("Error connecting to the database:", err)
+	// 	return
+	// }
+	// defer pool.Close()
 	var router *gin.Engine = gin.Default()
 	router.SetTrustedProxies(nil)
-	router.GET("/", func(c *gin.Context) {
+	router.GET("/health", func(c *gin.Context) {
 		c.JSON(200, gin.H{
-			"message":  "Rizon API running",
-			"status":   "Success",
-			"database": "Connected",
+			"status": "ok",
 		})
 	})
-	router.Run(":3000", cfg.Port)
+	router.POST("/auth/register", handlers.RegisterUserHandler())
 
-	fmt.Println("Hello World")
+	router.Run(":3000")
+
 }

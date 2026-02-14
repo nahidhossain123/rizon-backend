@@ -15,7 +15,7 @@ func ConnectDB(databaseUrl string) (*pgxpool.Pool, error) {
 	var error error
 	config, error = pgxpool.ParseConfig(databaseUrl)
 	if error != nil {
-		log.println("Error parsing database URL:", error)
+		log.Println("Error parsing database URL:", error)
 		return nil, error
 	}
 
