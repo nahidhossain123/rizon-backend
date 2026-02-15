@@ -2,6 +2,7 @@ package utils
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"os"
 	"rizon-backend/internal/config"
@@ -68,19 +69,24 @@ func VerifyJwtToken(tokenStr string, cfg *config.Config, c *gin.Context) (string
 		if token.Method.Alg() != jwt.SigningMethodHS256.Alg() {
 			return nil, errors.New("unexpected signing method")
 		}
-		return []byte(cfg.JWTSecret), nil
+		return JwtKey, nil
 	})
 
 	if err != nil || !token.Valid {
+		fmt.Println("Invalid token claims0:", err)
 		return "", err
 	}
 
 	claims, ok := token.Claims.(jwt.MapClaims)
 	if !ok {
+		fmt.Println("Invalid token claims1")
 		return "", errors.New("invalid token claims")
 	}
+
 	userID, ok := claims["user_id"].(string)
+	fmt.Printf("userid %v", userID)
 	if !ok {
+		fmt.Println("Invalid token claims2")
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid token Claims"})
 		c.Abort()
 		return "", errors.New("invalid token claims")

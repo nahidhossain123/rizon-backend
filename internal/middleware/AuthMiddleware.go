@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"fmt"
 	"net/http"
 	"rizon-backend/internal/config"
 	"rizon-backend/utils"
@@ -26,6 +27,7 @@ func AuthMiddleware(cfg *config.Config) gin.HandlerFunc {
 		token := tokenParts[1]
 		userId, err := utils.VerifyJwtToken(token, cfg, c)
 		if err != nil {
+			fmt.Println("Token verification failed:", err)
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid or expired token"})
 			c.Abort()
 			return

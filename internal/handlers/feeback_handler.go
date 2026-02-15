@@ -1,0 +1,43 @@
+package handlers
+
+import (
+	"net/http"
+	"rizon-backend/internal/models"
+	"rizon-backend/internal/repository"
+
+	"github.com/gin-gonic/gin"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+type FeedbackRequest struct {
+	Feedback string `json:"feedback" binding:"required"`
+}
+
+func CreateFeedbackHandler(pool *pgxpool.Pool) gin.HandlerFunc {
+	return func(c *gin.Context) {
+
+		var req FeedbackRequest
+		if err := c.BindJSON(&req); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error1": err.Error()})
+			return
+		}
+		userId, exists := c.Get("user_id")
+		if !exists {
+			c.JSON(http.StatusInternalServerError, gin.H{"error2": "User ID not found in context"})
+			return
+		}
+		feedback := &models.Feedback{
+			UserID:   userId.(string),
+			Feedback: req.Feedback,
+		}
+		createdFeedback, err := repository.CreateFeedback(pool, feedback)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error3": "Failed to create feedback"})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{
+			"message": "Feedback submitted successfully",
+			"data":    createdFeedback,
+		})
+	}
+}

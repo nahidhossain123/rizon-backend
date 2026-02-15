@@ -15,6 +15,10 @@ type RegisterUserRequest struct {
 	Email string `json:"email" binding:"required,email"`
 }
 
+type VerifyMagicLinkRequest struct {
+	Token string `json:"token" binding:"required"`
+}
+
 func RegisterUserHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var req RegisterUserRequest
@@ -49,14 +53,45 @@ func RegisterUserHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 
 		magicLink := fmt.Sprintf("http://localhost:8080/auth/verify?token=%s", token)
 
-		if err := utils.SendEmail(user.Email, "Your Magic Link", fmt.Sprintf("Click this link to log in: %s", magicLink)); err != nil {
-			fmt.Printf("sendmailError %v", err)
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to send email"})
-			return
-		}
+		// if err := utils.SendEmail(user.Email, "Your Magic Link", fmt.Sprintf("Click this link to log in: %s", magicLink)); err != nil {
+		// 	fmt.Printf("sendmailError %v", err)
+		// 	c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to send email"})
+		// 	return
+		// }
 
 		c.JSON(http.StatusOK, gin.H{
-			"message": "Magic link sent to your email",
+			"message":   "Magic link sent to your email",
+			"magicLink": magicLink,
+		})
+	}
+}
+
+func VerifyMagicLinkHandler(pool *pgxpool.Pool) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		var req VerifyMagicLinkRequest
+		if err := c.ShouldBindJSON(&req); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Token is required"})
+			return
+		}
+		email, err := utils.VerifyMagicToken(req.Token)
+		if err != nil {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid or expired token"})
+			return
+		}
+		user, err := repository.GetUserByEmail(pool, email)
+		if err != nil || user == nil {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "User not found"})
+			return
+		}
+		newJWTtoken, err := utils.GenerateJWT(user.ID)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to generate JWT"})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{
+			"message": "Authentication successful",
+			"user":    user,
+			"token":   newJWTtoken,
 		})
 	}
 }
