@@ -3,7 +3,6 @@ package database
 import (
 	"context"
 	"log"
-	"rizon-backend/internal/config"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -11,7 +10,7 @@ import (
 func ConnectDB(databaseUrl string) (*pgxpool.Pool, error) {
 	var ctx context.Context = context.Background()
 
-	var config *config.Config
+	var config *pgxpool.Config
 	var error error
 	config, error = pgxpool.ParseConfig(databaseUrl)
 	if error != nil {

@@ -4,16 +4,18 @@ import (
 	"fmt"
 	"net/http"
 	"rizon-backend/internal/models"
+	"rizon-backend/internal/repository"
 	"rizon-backend/utils"
 
 	"github.com/gin-gonic/gin"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type RegisterUserRequest struct {
 	Email string `json:"email" binding:"required,email"`
 }
 
-func RegisterUserHandler() gin.HandlerFunc {
+func RegisterUserHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var req RegisterUserRequest
 
@@ -25,19 +27,19 @@ func RegisterUserHandler() gin.HandlerFunc {
 			Email: req.Email,
 		}
 
-		// user, err := repository.GetUserByEmail(pool, req.Email)
-		// if err != nil {
-		// 	c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to check user"})
-		// 	return
-		// }
+		user, err := repository.GetUserByEmail(pool, req.Email)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to check user"})
+			return
+		}
 
-		// if user != nil {
-		// 	_, err := repository.CreateUser(pool, user)
-		// 	if err != nil {
-		// 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create user"})
-		// 		return
-		// 	}
-		// }
+		if user == nil {
+			user, err = repository.CreateUser(pool, &models.User{Email: req.Email, Username: utils.GenerateUsername(req.Email)})
+			if err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create user"})
+				return
+			}
+		}
 
 		token, err := utils.GenerateMagicToken(user.Email)
 		if err != nil {
@@ -47,9 +49,14 @@ func RegisterUserHandler() gin.HandlerFunc {
 
 		magicLink := fmt.Sprintf("http://localhost:8080/auth/verify?token=%s", token)
 
+		if err := utils.SendEmail(user.Email, "Your Magic Link", fmt.Sprintf("Click this link to log in: %s", magicLink)); err != nil {
+			fmt.Printf("sendmailError %v", err)
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to send email"})
+			return
+		}
+
 		c.JSON(http.StatusOK, gin.H{
 			"message": "Magic link sent to your email",
-			"link":    magicLink,
 		})
 	}
 }

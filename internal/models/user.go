@@ -1,9 +1,11 @@
 package models
 
+import "time"
+
 type User struct {
-	ID        string `json:"ID" db:"id"`
-	Username  string `json:"Username" db:"username"`
-	Email     string `json:"Email" db:"email"`
-	CreatedAt string `json:"CreatedAt" db:"created_at"`
-	UpdatedAt string `json:"UpdatedAt" db:"updated_at"`
+	ID        string    `json:"id" db:"id"`
+	Username  string    `json:"username" db:"username"`
+	Email     string    `json:"email" db:"email"`
+	CreatedAt time.Time `json:"createdAt" db:"created_at"`
+	UpdatedAt time.Time `json:"updatedAt" db:"updated_at"`
 }
