@@ -6,6 +6,7 @@ import (
 	"rizon-backend/internal/database"
 	"rizon-backend/internal/handlers"
 	"rizon-backend/internal/middleware"
+	"rizon-backend/internal/slack"
 
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -21,6 +22,7 @@ func main() {
 		return
 	}
 	var pool *pgxpool.Pool
+
 	pool, err = database.ConnectDB(cfg.DatabaseURL)
 	if err != nil {
 		fmt.Println("Error connecting to the database:", err)
@@ -29,18 +31,16 @@ func main() {
 	defer pool.Close()
 	var router *gin.Engine = gin.Default()
 	router.SetTrustedProxies(nil)
-	router.GET("/health", func(c *gin.Context) {
-		c.JSON(200, gin.H{
-			"status": "ok",
-		})
-	})
+
+	mockClient := slack.NewMockClient()
+
 	router.POST("/auth/register", handlers.RegisterUserHandler(pool))
 	router.POST("/auth/verify", handlers.VerifyMagicLinkHandler(pool))
 
 	v1 := router.Group("/rizon/api/v1")
 	v1.Use(middleware.AuthMiddleware(cfg))
 	{
-		v1.POST("/feedback", handlers.CreateFeedbackHandler(pool))
+		v1.POST("/feedback", handlers.CreateFeedbackHandler(pool, mockClient))
 	}
 
 	router.Run(":3000")

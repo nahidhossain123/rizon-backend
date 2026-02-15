@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"rizon-backend/internal/models"
 	"rizon-backend/internal/repository"
+	"rizon-backend/internal/slack"
 
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -13,7 +14,7 @@ type FeedbackRequest struct {
 	Feedback string `json:"feedback" binding:"required"`
 }
 
-func CreateFeedbackHandler(pool *pgxpool.Pool) gin.HandlerFunc {
+func CreateFeedbackHandler(pool *pgxpool.Pool, mockClient *slack.MockClient) gin.HandlerFunc {
 	return func(c *gin.Context) {
 
 		var req FeedbackRequest
@@ -35,6 +36,7 @@ func CreateFeedbackHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 			c.JSON(http.StatusInternalServerError, gin.H{"error3": "Failed to create feedback"})
 			return
 		}
+		mockClient.SendMessage("#feedback", "New feedback received: "+req.Feedback)
 		c.JSON(http.StatusOK, gin.H{
 			"message": "Feedback submitted successfully",
 			"data":    createdFeedback,
