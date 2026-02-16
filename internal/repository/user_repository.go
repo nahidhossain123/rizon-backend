@@ -61,7 +61,6 @@ func GetUserByEmail(pool *pgxpool.Pool, email string) (*models.User, error) {
 	var user models.User
 	err := pool.QueryRow(ctx, query, email).Scan(&user.ID, &user.Email, &user.Username, &user.Used, &user.CreatedAt, &user.UpdatedAt)
 	if err != nil {
-		fmt.Printf("GetUserByEmail error: %v", err)
 		if err == pgx.ErrNoRows {
 			return nil, nil
 		}

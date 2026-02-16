@@ -32,7 +32,7 @@ func CreateFeedbackHandler(pool *pgxpool.Pool, mockClient *slack.MockClient) gin
 		}
 		createdFeedback, err := repository.CreateFeedback(pool, feedback)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error3": "Failed to create feedback"})
+			c.JSON(http.StatusInternalServerError, gin.H{"error3": err.Error()})
 			return
 		}
 		mockClient.SendMessage("#feedback", "New feedback received: "+req.Feedback)

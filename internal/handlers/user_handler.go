@@ -26,11 +26,7 @@ func RegisterUserHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 		fmt.Printf("check %v", req)
 		if err := c.ShouldBindBodyWith(&req, binding.JSON); err != nil {
 			c.JSON(400, gin.H{"error": "invalid request"})
-			return // Stop execution here!
-		}
-
-		user := &models.User{
-			Email: req.Email,
+			return
 		}
 
 		user, err := repository.GetUserByEmail(pool, req.Email)
@@ -60,30 +56,26 @@ func RegisterUserHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 		}
 
 		magicLink := fmt.Sprintf("http://192.168.0.104:3000/auth/login?token=%s", token)
-		// if err := utils.SendEmail(user.Email, "Your Magic Link", fmt.Sprintf("Click this link to log in: %s", magicLink)); err != nil {
-		// 	fmt.Printf("sendmailError %v", err)
-		// 	c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to send email"})
-		// 	return
-		// }
+		if err := utils.SendEmail(user.Email, "Your Magic Link", fmt.Sprintf("Click this link to log in: %s", magicLink)); err != nil {
+			fmt.Printf("sendmailError %v", err)
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to send email"})
+			return
+		}
 
 		c.JSON(http.StatusOK, gin.H{
 			"message": "Magic link sent to your email",
-			"link":    magicLink,
 		})
 	}
 }
 
 func LoginUserHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 	return func(c *gin.Context) {
-
-		// Get token from query param
 		token := c.Query("token")
 		if token == "" {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Missing token"})
 			return
 		}
 
-		// Redirect to app deep link
 		c.Redirect(http.StatusFound, "rizon://auth?token="+token)
 	}
 }
