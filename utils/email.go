@@ -6,8 +6,8 @@ import (
 )
 
 func SendEmail(to, subject, body string) error {
-	from := "test96nahid@gmail.com"
-	password := "ykvj xeyk ijdy kzbr"
+	from := "your email"
+	password := "your app password"
 
 	// SMTP server configuration.
 	smtpHost := "smtp.gmail.com"

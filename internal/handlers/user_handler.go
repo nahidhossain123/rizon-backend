@@ -23,7 +23,6 @@ type VerifyMagicLinkRequest struct {
 func RegisterUserHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var req RegisterUserRequest
-		fmt.Printf("check %v", req)
 		if err := c.ShouldBindBodyWith(&req, binding.JSON); err != nil {
 			c.JSON(400, gin.H{"error": "invalid request"})
 			return
