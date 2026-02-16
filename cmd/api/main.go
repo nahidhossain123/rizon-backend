@@ -7,10 +7,16 @@ import (
 	"rizon-backend/internal/handlers"
 	"rizon-backend/internal/middleware"
 	"rizon-backend/internal/slack"
+	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/binding"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
+
+type RegisterUserRequest struct {
+	Email string `json:"email" binding:"required,email"`
+}
 
 func main() {
 	var cfg *config.Config
@@ -33,8 +39,20 @@ func main() {
 	router.SetTrustedProxies(nil)
 
 	mockClient := slack.NewMockClient()
-
-	router.POST("/auth/register", handlers.RegisterUserHandler(pool))
+	rl := middleware.NewRateLimiter()
+	router.POST("/auth/register",
+		rl.Limit(1*time.Minute, func(c *gin.Context) string {
+			return "ip:" + c.ClientIP()
+		}),
+		rl.Limit(2*time.Minute, func(c *gin.Context) string {
+			var body RegisterUserRequest
+			if err := c.ShouldBindBodyWith(&body, binding.JSON); err != nil {
+				return ""
+			}
+			return "email:" + body.Email
+		}),
+		handlers.RegisterUserHandler(pool))
+	router.GET("/auth/login", handlers.LoginUserHandler(pool))
 	router.POST("/auth/verify", handlers.VerifyMagicLinkHandler(pool))
 
 	v1 := router.Group("/rizon/api/v1")
