@@ -62,8 +62,7 @@ func RegisterUserHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 		}
 
 		c.JSON(http.StatusOK, gin.H{
-			"message":   "Magic link sent to your email",
-			"magicLink": magicLink,
+			"message": "Magic link sent to your email",
 		})
 	}
 }
