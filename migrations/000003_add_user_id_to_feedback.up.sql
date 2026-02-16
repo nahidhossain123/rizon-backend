@@ -1,5 +1,0 @@
-ALTER TABLE feedback 
-ADD COLUMN user_id UUID NOT NULL,
-ADD CONSTRAINT fk_feedback_user
-FOREIGN KEY(user_id) REFERENCES users(id)
-ON DELETE CASCADE;

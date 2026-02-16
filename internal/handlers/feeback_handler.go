@@ -16,7 +16,6 @@ type FeedbackRequest struct {
 
 func CreateFeedbackHandler(pool *pgxpool.Pool, mockClient *slack.MockClient) gin.HandlerFunc {
 	return func(c *gin.Context) {
-
 		var req FeedbackRequest
 		if err := c.BindJSON(&req); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error1": err.Error()})
