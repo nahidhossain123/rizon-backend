@@ -18,21 +18,26 @@ func CreateFeedbackHandler(pool *pgxpool.Pool, mockClient *slack.MockClient) gin
 	return func(c *gin.Context) {
 		var req FeedbackRequest
 		if err := c.BindJSON(&req); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error1": err.Error()})
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
 		userId, exists := c.Get("user_id")
 		if !exists {
-			c.JSON(http.StatusInternalServerError, gin.H{"error2": "User ID not found in context"})
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "User ID not found in context"})
+			return
+		}
+		user, err := repository.GetUserById(pool, userId.(string))
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "User not found"})
 			return
 		}
 		feedback := &models.Feedback{
-			UserID:   userId.(string),
+			UserID:   user.ID,
 			Feedback: req.Feedback,
 		}
 		createdFeedback, err := repository.CreateFeedback(pool, feedback)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error3": err.Error()})
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}
 		mockClient.SendMessage("#feedback", "New feedback received: "+req.Feedback)

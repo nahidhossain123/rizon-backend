@@ -57,13 +57,13 @@ func RegisterUserHandler(pool *pgxpool.Pool) gin.HandlerFunc {
 
 		magicLink := fmt.Sprintf("http://192.168.0.104:3000/auth/login?token=%s", token)
 		if err := utils.SendEmail(user.Email, "Your Magic Link", fmt.Sprintf("Click this link to log in: %s", magicLink)); err != nil {
-			fmt.Printf("sendmailError %v", err)
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to send email"})
 			return
 		}
 
 		c.JSON(http.StatusOK, gin.H{
-			"message": "Magic link sent to your email",
+			"message":   "Magic link sent to your email",
+			"magicLink": magicLink,
 		})
 	}
 }
