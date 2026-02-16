@@ -2,7 +2,6 @@ package utils
 
 import (
 	"errors"
-	"fmt"
 	"net/http"
 	"os"
 	"rizon-backend/internal/config"
@@ -37,17 +36,6 @@ func GenerateJWT(user_id string) (string, error) {
 	return token.SignedString(JwtKey)
 }
 
-// func VerifyMagicToken(tokenStr string) (string, error) {
-// 	token, err := jwt.Parse(tokenStr, func(token *jwt.Token) (interface{}, error) {
-// 		return JwtKey, nil
-// 	})
-// 	if err != nil || !token.Valid {
-// 		return "", err
-// 	}
-// 	claims := token.Claims.(jwt.MapClaims)
-// 	return claims["email"].(string), nil
-// }
-
 func VerifyMagicToken(tokenStr string) (string, error) {
 	token, err := jwt.ParseWithClaims(tokenStr, &MagicClaims{}, func(token *jwt.Token) (interface{}, error) {
 		return JwtKey, nil
@@ -73,20 +61,16 @@ func VerifyJwtToken(tokenStr string, cfg *config.Config, c *gin.Context) (string
 	})
 
 	if err != nil || !token.Valid {
-		fmt.Println("Invalid token claims0:", err)
 		return "", err
 	}
 
 	claims, ok := token.Claims.(jwt.MapClaims)
 	if !ok {
-		fmt.Println("Invalid token claims1")
 		return "", errors.New("invalid token claims")
 	}
 
 	userID, ok := claims["user_id"].(string)
-	fmt.Printf("userid %v", userID)
 	if !ok {
-		fmt.Println("Invalid token claims2")
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid token Claims"})
 		c.Abort()
 		return "", errors.New("invalid token claims")
